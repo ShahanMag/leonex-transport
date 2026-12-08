@@ -217,30 +217,6 @@ const generateQuotationHTML = (quotation, options = {}) => {
       </ul>
     </div>
 
-    // <div class="charges-group">
-    //   <div class="charges-group-title">Extra Location Charge</div>
-    //   <ul class="charges-list">
-    //     <li>Dyna: SAR 100</li>
-    //     <li>Trailer: SAR 150</li>
-    //   </ul>
-    // </div>
-
-    // <div class="charges-group">
-    //   <div class="charges-group-title">Local Charges — Dyna</div>
-    //   <ul class="charges-list">
-    //     <li>Within 5 km: SAR 150</li>
-    //     <li>5 – 20 km: SAR 200</li>
-    //     <li>Above 20 km: SAR 250</li>
-    //   </ul>
-    // </div>
-
-    // <div class="charges-group">
-    //   <div class="charges-group-title">Local Charges — Lorry</div>
-    //   <ul class="charges-list">
-    //     <li>Within 5 km: SAR 350</li>
-    //   </ul>
-    // </div>
-
   </div>
 
   <!-- 5. Terms & Conditions -->
