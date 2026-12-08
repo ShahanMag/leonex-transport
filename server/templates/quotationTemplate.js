@@ -1,37 +1,41 @@
-const moment = require('moment-timezone');
+const moment = require("moment-timezone");
 
 const generateQuotationHTML = (quotation, options = {}) => {
   const { watermark = null } = options;
   const customer = quotation.customer || {};
   const company = quotation.company || {};
   const isCompany = !!quotation.company;
-  const clientName = isCompany ? (company.name || '—') : (customer.name || '—');
+  const clientName = isCompany ? company.name || "—" : customer.name || "—";
   const clientPhone = isCompany
-    ? [company.phone_country_code, company.phone_number].filter(Boolean).join(' ')
-    : [customer.phone_country_code, customer.phone_number].filter(Boolean).join(' ');
-  const clientEmail = isCompany ? (company.email || '') : (customer.email || '');
-  const clientContact = isCompany ? (company.contact || '') : '';
+    ? [company.phone_country_code, company.phone_number]
+        .filter(Boolean)
+        .join(" ")
+    : [customer.phone_country_code, customer.phone_number]
+        .filter(Boolean)
+        .join(" ");
+  const clientEmail = isCompany ? company.email || "" : customer.email || "";
+  const clientContact = isCompany ? company.contact || "" : "";
   const quotationDate = quotation.quotation_date
-    ? moment(quotation.quotation_date).tz('Asia/Riyadh').format('DD/MM/YYYY')
-    : moment().tz('Asia/Riyadh').format('DD/MM/YYYY');
+    ? moment(quotation.quotation_date).tz("Asia/Riyadh").format("DD/MM/YYYY")
+    : moment().tz("Asia/Riyadh").format("DD/MM/YYYY");
 
   const transportRatesRows = (quotation.transport_rates || [])
     .map(
       (row) => `
       <tr>
-        <td>${row.from_location || ''}</td>
-        <td>${row.to_location || ''}</td>
-        <td>${row.rate_4m_dyna ? row.rate_4m_dyna.toLocaleString() : '—'}</td>
-        <td>${row.rate_6m_dyna ? row.rate_6m_dyna.toLocaleString() : '—'}</td>
-        <td>${row.rate_fsr ? row.rate_fsr.toLocaleString() : '—'}</td>
-        <td>${row.rate_trailer ? row.rate_trailer.toLocaleString() : '—'}</td>
-      </tr>`
+        <td>${row.from_location || ""}</td>
+        <td>${row.to_location || ""}</td>
+        <td>${row.rate_4m_dyna ? row.rate_4m_dyna.toLocaleString() : "—"}</td>
+        <td>${row.rate_6m_dyna ? row.rate_6m_dyna.toLocaleString() : "—"}</td>
+        <td>${row.rate_fsr ? row.rate_fsr.toLocaleString() : "—"}</td>
+        <td>${row.rate_trailer ? row.rate_trailer.toLocaleString() : "—"}</td>
+      </tr>`,
     )
-    .join('');
+    .join("");
 
   const termsItems = (quotation.terms || [])
-    .map((t, i) => `<li>${t.description || ''}</li>`)
-    .join('');
+    .map((t, i) => `<li>${t.description || ""}</li>`)
+    .join("");
 
   // clientPhone computed above
 
@@ -151,12 +155,12 @@ const generateQuotationHTML = (quotation, options = {}) => {
   </style>
 </head>
 <body>
-  ${watermark ? `<div style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:-1;pointer-events:none;"><img src="${watermark}" style="width:630px;height:630px;object-fit:contain;" /></div>` : ''}
+  ${watermark ? `<div style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:-1;pointer-events:none;"><img src="${watermark}" style="width:630px;height:630px;object-fit:contain;" /></div>` : ""}
 
   <!-- 1. Title -->
   <div class="doc-title">Transportation Service Quotation</div>
   <div class="doc-meta">
-    Quotation No: <strong>${quotation.quotation_number || '—'}</strong>
+    Quotation No: <strong>${quotation.quotation_number || "—"}</strong>
     &nbsp;&nbsp;|&nbsp;&nbsp;
     Date: <strong>${quotationDate}</strong>
   </div>
@@ -176,9 +180,9 @@ const generateQuotationHTML = (quotation, options = {}) => {
     <div class="party-box">
       <div class="party-label">Second Party (Client)</div>
       <div class="party-row"><span class="party-val">${clientName}</span></div>
-      ${clientContact ? `<div class="party-row"><span class="party-key">Contact: </span><span class="party-val">${clientContact}</span></div>` : ''}
-      ${clientEmail ? `<div class="party-row"><span class="party-key">Email: </span><span class="party-val">${clientEmail}</span></div>` : ''}
-      ${clientPhone ? `<div class="party-row"><span class="party-key">Phone: </span><span class="party-val">${clientPhone}</span></div>` : ''}
+      ${clientContact ? `<div class="party-row"><span class="party-key">Contact: </span><span class="party-val">${clientContact}</span></div>` : ""}
+      ${clientEmail ? `<div class="party-row"><span class="party-key">Email: </span><span class="party-val">${clientEmail}</span></div>` : ""}
+      ${clientPhone ? `<div class="party-row"><span class="party-key">Phone: </span><span class="party-val">${clientPhone}</span></div>` : ""}
     </div>
   </div>
 
@@ -213,41 +217,45 @@ const generateQuotationHTML = (quotation, options = {}) => {
       </ul>
     </div>
 
-    <div class="charges-group">
-      <div class="charges-group-title">Extra Location Charge</div>
-      <ul class="charges-list">
-        <li>Dyna: SAR 100</li>
-        <li>Trailer: SAR 150</li>
-      </ul>
-    </div>
+    // <div class="charges-group">
+    //   <div class="charges-group-title">Extra Location Charge</div>
+    //   <ul class="charges-list">
+    //     <li>Dyna: SAR 100</li>
+    //     <li>Trailer: SAR 150</li>
+    //   </ul>
+    // </div>
 
-    <div class="charges-group">
-      <div class="charges-group-title">Local Charges — Dyna</div>
-      <ul class="charges-list">
-        <li>Within 5 km: SAR 150</li>
-        <li>5 – 20 km: SAR 200</li>
-        <li>Above 20 km: SAR 250</li>
-      </ul>
-    </div>
+    // <div class="charges-group">
+    //   <div class="charges-group-title">Local Charges — Dyna</div>
+    //   <ul class="charges-list">
+    //     <li>Within 5 km: SAR 150</li>
+    //     <li>5 – 20 km: SAR 200</li>
+    //     <li>Above 20 km: SAR 250</li>
+    //   </ul>
+    // </div>
 
-    <div class="charges-group">
-      <div class="charges-group-title">Local Charges — Lorry</div>
-      <ul class="charges-list">
-        <li>Within 5 km: SAR 350</li>
-      </ul>
-    </div>
+    // <div class="charges-group">
+    //   <div class="charges-group-title">Local Charges — Lorry</div>
+    //   <ul class="charges-list">
+    //     <li>Within 5 km: SAR 350</li>
+    //   </ul>
+    // </div>
 
   </div>
 
   <!-- 5. Terms & Conditions -->
-  ${termsItems ? `
+  ${
+    termsItems
+      ? `
   <div class="section-heading">4. Terms &amp; Conditions</div>
   <ol>${termsItems}</ol>
-  ` : ''}
+  `
+      : ""
+  }
 
   <!-- 6. Acceptance — keep together, only breaks if doesn't fit -->
   <div style="page-break-inside: avoid;">
-    <div class="section-heading">${termsItems ? '5' : '4'}. Acceptance</div>
+    <div class="section-heading">${termsItems ? "5" : "4"}. Acceptance</div>
     <p class="acceptance-intro">
       By signing below, both parties agree to the rates and conditions set out in this quotation.
     </p>
@@ -259,8 +267,8 @@ const generateQuotationHTML = (quotation, options = {}) => {
       </div>
       <div class="sig-box">
         <div class="sig-party-label">Second Party — ${clientName}</div>
-        ${clientPhone ? `<div class="sig-field">Mobile: ${clientPhone}</div>` : ''}
-        ${clientEmail ? `<div class="sig-field">Email: ${clientEmail}</div>` : ''}
+        ${clientPhone ? `<div class="sig-field">Mobile: ${clientPhone}</div>` : ""}
+        ${clientEmail ? `<div class="sig-field">Email: ${clientEmail}</div>` : ""}
       </div>
     </div>
 
