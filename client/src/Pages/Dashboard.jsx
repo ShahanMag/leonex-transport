@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { companyAPI, driverAPI, loadAPI, paymentAPI, dashboardAPI } from '../services/api';
+import { companyAPI, driverAPI, loadAPI, paymentAPI, dashboardAPI, backupAPI } from '../services/api';
+import { showError, showSuccess } from '../utils/toast';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 export default function Dashboard() {
@@ -15,6 +16,35 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [availableYears, setAvailableYears] = useState([new Date().getFullYear()]);
+  const [isBackingUp, setIsBackingUp] = useState(false);
+
+  const handleDownloadBackup = async () => {
+    try {
+      setIsBackingUp(true);
+      const response = await backupAPI.download();
+      const disposition = response.headers['content-disposition'] || '';
+      const fileName = disposition.match(/filename="?([^"]+)"?/)?.[1]
+        || `db-backup-${new Date().toISOString().split('T')[0]}.zip`;
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showSuccess('Database backup downloaded');
+    } catch (error) {
+      let message = 'Failed to download backup';
+      // Error bodies come back as a Blob because of responseType: 'blob'
+      if (error.response?.data instanceof Blob) {
+        try { message = JSON.parse(await error.response.data.text()).message || message; } catch { /* keep default */ }
+      }
+      showError(message);
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
 
   useEffect(() => {
     fetchStats();
@@ -84,9 +114,19 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
-      <div className="mb-6 md:mb-8">
-        <h1 className="text-2xl md:text-4xl font-bold text-gray-800">Dashboard</h1>
-        <p className="text-sm md:text-base text-gray-600 mt-2">Welcome to EESA Road Freight Transport</p>
+      <div className="mb-6 md:mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-4xl font-bold text-gray-800">Dashboard</h1>
+          <p className="text-sm md:text-base text-gray-600 mt-2">Welcome to EESA Road Freight Transport</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleDownloadBackup}
+          disabled={isBackingUp}
+          className="self-start px-4 py-2 rounded-lg bg-gray-800 text-white text-sm font-semibold hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isBackingUp ? 'Preparing backup...' : 'Download DB Backup'}
+        </button>
       </div>
 
       {/* Stats Grid */}

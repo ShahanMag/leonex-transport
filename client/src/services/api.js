@@ -176,6 +176,10 @@ export const dashboardAPI = {
   getMonthlyRentalAnalytics: (year) => api.get('/dashboard/monthly-rental-analytics', { params: { year } }),
 };
 
+export const backupAPI = {
+  download: () => api.get('/backup/download', { responseType: 'blob', timeout: 0 }),
+};
+
 // ==========================
 // 👥 User Services
 // ==========================

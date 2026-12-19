@@ -24,6 +24,7 @@ const quotationRoutes = require('./routes/quotation');
 const termRoutes = require('./routes/term');
 const agentRoutes = require('./routes/agents');
 const invoiceRoutes = require('./routes/invoices');
+const backupRoutes = require('./routes/backup');
 // Initialize Express app
 const app = express();
 
@@ -97,6 +98,7 @@ app.use('/api/terms', termRoutes);
 app.use('/api/quotations', quotationRoutes);
 app.use('/api/agents', agentRoutes);
 app.use('/api/invoices', invoiceRoutes);
+app.use('/api/backup', backupRoutes);
 // Error handling middleware
 app.use(errorHandler);
 
