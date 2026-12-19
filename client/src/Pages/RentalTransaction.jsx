@@ -152,6 +152,7 @@ export default function RentalTransaction() {
               ...rental,
               acquisition_amount: relatedPaymentFromObject.total_amount,
               acquisition_date: relatedPaymentFromObject.transaction_date,
+              acquisition_payment: relatedPaymentFromObject,
             };
           }
         }
@@ -160,6 +161,7 @@ export default function RentalTransaction() {
           ...rental,
           acquisition_amount: acquisitionPayment?.total_amount,
           acquisition_date: acquisitionPayment?.transaction_date,
+          acquisition_payment: acquisitionPayment || null,
         };
       });
 
@@ -221,6 +223,82 @@ export default function RentalTransaction() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
     XLSX.writeFile(wb, 'rental_transactions_template.xlsx');
+  };
+
+  // ── Export (same columns as the upload template, so the file can be re-uploaded) ──
+  const toDateStr = (d) => {
+    if (!d) return '';
+    const dt = new Date(d);
+    return isNaN(dt) ? '' : dt.toISOString().split('T')[0];
+  };
+
+  // t has the getById shape: { company, driver, agent, vehicle_type, from_location, to_location, rental_date, payments: { acquisition, rental } }
+  const toTemplateRow = (t) => {
+    const acq = t.payments?.acquisition || {};
+    const rent = t.payments?.rental || {};
+    return {
+      company_name: t.company?.name || '',
+      company_contact: t.company?.contact || '',
+      company_address: t.company?.address || '',
+      driver_name: t.driver?.name || '',
+      driver_iqama_id: t.driver?.iqama_id || '',
+      driver_phone_number: t.driver?.phone_number || '',
+      agent_name: t.agent?.name || '',
+      vehicle_type: t.vehicle_type || acq.vehicle_type || rent.vehicle_type || '',
+      plate_no: acq.plate_no || rent.plate_no || '',
+      acquisition_cost: acq.total_amount ?? '',
+      acquisition_date: toDateStr(acq.acquisition_date || acq.transaction_date),
+      from_location: t.from_location || rent.from_location || '',
+      to_location: t.to_location || rent.to_location || '',
+      rental_amount: rent.total_amount ?? t.rental_amount ?? '',
+      rental_date: toDateStr(rent.rental_date || t.rental_date || rent.transaction_date),
+    };
+  };
+
+  // List rows are rental payments — rebuild the getById shape from them and the loaded masters
+  const listItemToDetail = (tx) => {
+    const idOf = (v) => (v && typeof v === 'object' ? v._id : v)?.toString?.();
+    const companyId = idOf(tx.company_id) || idOf(tx.load_id?.company_id);
+    const driverId = idOf(tx.driver_id) || idOf(tx.load_id?.driver_id);
+    const company = companies.find(c => c._id === companyId)
+      || (typeof tx.company_id === 'object' ? tx.company_id : null)
+      || { name: tx.payee || '' };
+    const driver = drivers.find(d => d._id === driverId) || { name: tx.payer || '' };
+    return {
+      company,
+      driver,
+      agent: tx.load_id?.agent_id || null,
+      vehicle_type: tx.vehicle_type,
+      from_location: tx.from_location,
+      to_location: tx.to_location,
+      rental_date: tx.rental_date,
+      payments: { rental: tx, acquisition: tx.acquisition_payment },
+    };
+  };
+
+  const writeTemplateFile = (rows, fileName) => {
+    const numbered = rows.map((r, i) => ({ 'S.No': i + 1, ...r }));
+    const ws = XLSX.utils.json_to_sheet(numbered, { header: ['S.No', ...BULK_COLUMNS] });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
+    XLSX.writeFile(wb, fileName);
+  };
+
+  const handleExportAll = () => {
+    const list = getFilteredTransactions();
+    if (list.length === 0) {
+      showError('No transactions to export');
+      return;
+    }
+    writeTemplateFile(
+      list.map(tx => toTemplateRow(listItemToDetail(tx))),
+      `rental_transactions_${new Date().toISOString().split('T')[0]}.xlsx`
+    );
+  };
+
+  const handleExportOne = (t) => {
+    if (!t) return;
+    writeTemplateFile([toTemplateRow(t)], `rental_transaction_${t.rental_code || 'export'}.xlsx`);
   };
 
   const handleExcelParse = (e) => {
@@ -552,6 +630,9 @@ export default function RentalTransaction() {
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => { setIsBulkModalOpen(true); setBulkRows([]); setBulkResults(null); }}>
               Upload Excel
+            </Button>
+            <Button variant="secondary" onClick={handleExportAll} disabled={transactions.length === 0}>
+              Export All
             </Button>
             <Button variant="success" onClick={() => { resetForm(); setIsModalOpen(true); }}>
               + New Rental Transaction
@@ -1119,9 +1200,14 @@ export default function RentalTransaction() {
         title="Transaction Details"
         size="lg"
         footer={
-          <Button variant="secondary" onClick={() => setIsViewModalOpen(false)}>
-            Close
-          </Button>
+          <div className="flex gap-3">
+            <Button variant="primary" onClick={() => handleExportOne(viewData)} disabled={!viewData}>
+              Export
+            </Button>
+            <Button variant="secondary" onClick={() => setIsViewModalOpen(false)}>
+              Close
+            </Button>
+          </div>
         }
       >
         {viewData && (

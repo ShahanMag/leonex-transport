@@ -5,6 +5,22 @@ const Payment = require('../models/Payment');
 const Quotation = require('../models/Quotation');
 
 /**
+ * Highest number used after `prefix` in `field` (deleted records included), or null.
+ * Compares as numbers: a string sort puts "RNT-2026-999" above "RNT-2026-1000"
+ * and so hands out a code that already exists (E11000 duplicate key).
+ * `prefix` must be plain letters, digits and hyphens (no regex characters).
+ */
+const maxCodeNumber = async (Model, field, prefix) => {
+  const [top] = await Model.aggregate([
+    { $match: { [field]: { $regex: `^${prefix}[0-9]+$` } } },
+    { $project: { n: { $toLong: { $substrCP: [`$${field}`, prefix.length, 30] } } } },
+    { $sort: { n: -1 } },
+    { $limit: 1 },
+  ]);
+  return top ? Number(top.n) : null;
+};
+
+/**
  * Generate unique company code
  * Format: COMP-XXX (3-digit incrementing number)
  */
@@ -62,18 +78,8 @@ exports.generateDriverCode = async () => {
  */
 exports.generateReceiptCode = async () => {
   try {
-    const lastPayment = await Payment.findOne({ receipt_code: { $regex: '^ESSA' }, is_deleted: { $in: [true, false, null] } })
-      .select('receipt_code')
-      .sort({ receipt_code: -1 })
-      .exec();
-
-    let nextNumber = 1001;
-    if (lastPayment && lastPayment.receipt_code) {
-      const match = lastPayment.receipt_code.match(/ESSA(\d+)/);
-      if (match) {
-        nextNumber = parseInt(match[1]) + 1;
-      }
-    }
+    const last = await maxCodeNumber(Payment, 'receipt_code', 'ESSA');
+    const nextNumber = last ? last + 1 : 1001;
 
     return `ESSA${nextNumber}`;
   } catch (error) {
@@ -89,21 +95,8 @@ exports.generateReceiptCode = async () => {
 exports.generateVehicleReceiptCode = async () => {
   try {
     const currentYear = new Date().getFullYear();
-    const lastPayment = await Payment.findOne({
-      receipt_code: { $regex: `^EESA-VEH-${currentYear}-` },
-      is_deleted: { $in: [true, false, null] },
-    })
-      .select('receipt_code')
-      .sort({ receipt_code: -1 })
-      .exec();
-
-    let nextNumber = 1;
-    if (lastPayment && lastPayment.receipt_code) {
-      const match = lastPayment.receipt_code.match(/EESA-VEH-\d+-(\d+)/);
-      if (match) {
-        nextNumber = parseInt(match[1]) + 1;
-      }
-    }
+    const last = await maxCodeNumber(Payment, 'receipt_code', `EESA-VEH-${currentYear}-`);
+    const nextNumber = (last || 0) + 1;
 
     return `EESA-VEH-${currentYear}-${String(nextNumber).padStart(4, '0')}`;
   } catch (error) {
@@ -119,21 +112,8 @@ exports.generateVehicleReceiptCode = async () => {
 exports.generateDriverReceiptCode = async () => {
   try {
     const currentYear = new Date().getFullYear();
-    const lastPayment = await Payment.findOne({
-      receipt_code: { $regex: `^EESA-DRV-${currentYear}-` },
-      is_deleted: { $in: [true, false, null] },
-    })
-      .select('receipt_code')
-      .sort({ receipt_code: -1 })
-      .exec();
-
-    let nextNumber = 1;
-    if (lastPayment && lastPayment.receipt_code) {
-      const match = lastPayment.receipt_code.match(/EESA-DRV-\d+-(\d+)/);
-      if (match) {
-        nextNumber = parseInt(match[1]) + 1;
-      }
-    }
+    const last = await maxCodeNumber(Payment, 'receipt_code', `EESA-DRV-${currentYear}-`);
+    const nextNumber = (last || 0) + 1;
 
     return `EESA-DRV-${currentYear}-${String(nextNumber).padStart(4, '0')}`;
   } catch (error) {
@@ -179,18 +159,8 @@ exports.generateRentalCode = async () => {
     const currentYear = new Date().getFullYear();
     const prefix = `RNT-${currentYear}-`;
 
-    const lastLoad = await Load.findOne({ rental_code: { $regex: `^${prefix}` }, is_deleted: { $in: [true, false, null] } })
-      .select('rental_code')
-      .sort({ rental_code: -1 })
-      .exec();
-
-    let nextNumber = 1;
-    if (lastLoad && lastLoad.rental_code) {
-      const match = lastLoad.rental_code.match(/RNT-\d+-(\d+)/);
-      if (match) {
-        nextNumber = parseInt(match[1]) + 1;
-      }
-    }
+    const last = await maxCodeNumber(Load, 'rental_code', prefix);
+    const nextNumber = (last || 0) + 1;
 
     return `${prefix}${String(nextNumber).padStart(3, '0')}`;
   } catch (error) {
